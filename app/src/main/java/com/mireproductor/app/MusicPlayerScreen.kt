@@ -74,7 +74,7 @@ fun MusicPlayerScreen(onBack: () -> Unit, onOpenVault: () -> Unit) {
                     AndroidView(
                         factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = PlayerEngine.player } }, 
                         modifier = Modifier.fillMaxSize(),
-                        onRelease = { view -> view.player = null }
+                        onRelease = { view -> view.player = null } // LIBERA MEMORIA
                     )
                     IconButton(onClick = { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; isFullscreen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Icon(Icons.Default.Fullscreen, contentDescription = "Fullscreen", tint = Color.White) }
                 } else {

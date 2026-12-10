@@ -10,8 +10,8 @@ android {
         applicationId = "com.mireproductor.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0"
+        versionCode = 4
+        versionName = "4.0"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
@@ -38,10 +38,11 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.2.1")
     implementation("androidx.media3:media3-session:1.2.1")
     
-    // Seguridad, Galería y Extras (Aumentan el peso y mejoran la app)
+    // Seguridad y Galería (Librerías pesadas para que pese mas y sea estable)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("io.coil-kt:coil-compose:2.5.0")
     implementation("io.coil-kt:coil-video:2.5.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    implementation("com.airbnb.android:lottie-compose:6.3.0")
     implementation("com.google.accompanist:accompanist-permissions:0.32.0")
 }
