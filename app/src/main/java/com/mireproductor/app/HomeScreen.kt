@@ -9,13 +9,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -29,39 +29,63 @@ import coil.compose.rememberAsyncImagePainter
 fun HomeScreen(onTrackSelected: () -> Unit) {
     val context = LocalContext.current
     var audioList by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var searchQuery by remember { mutableStateOf("") }
+    
     LaunchedEffect(Unit) { audioList = LocalMediaLoader(context).loadAudio() }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0F0F13))) {
+    val filteredList = audioList.filter { 
+        it.title.contains(searchQuery, ignoreCase = true) || it.artist.contains(searchQuery, ignoreCase = true) 
+    }
+
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BgDark, Color(0xFF16102B))))) {
+        
+        // HEADER
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.Red, modifier = Modifier.size(32.dp))
-            Text(" Sound Life", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = AccentPink, modifier = Modifier.size(36.dp))
+            Text(" Sound Life", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         }
 
-        if (audioList.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No hay música local", color = Color.Gray) }
+        // BUSCADOR
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            placeholder = { Text("Buscar canción o artista...", color = TextSecondary) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = AccentPurple) },
+            shape = RoundedCornerShape(24.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = SurfaceDark,
+                focusedContainerColor = SurfaceDark,
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = AccentPurple
+            )
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        // GRILLA DE MÚSICA
+        if (filteredList.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No se encontró música", color = TextSecondary) }
         } else {
-            LazyVerticalGrid(columns = GridCells.Fixed(2), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.weight(1f)) {
-                itemsIndexed(audioList) { index, track ->
-                    Column(modifier = Modifier.clickable { PlayerEngine.playPlaylist(audioList, index); onTrackSelected() }) {
-                        Image(painter = rememberAsyncImagePainter(track.albumArtUri ?: track.uri), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Color.DarkGray))
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2), 
+                contentPadding = PaddingValues(bottom = 100.dp, start = 16.dp, end = 16.dp), 
+                horizontalArrangement = Arrangement.spacedBy(16.dp), 
+                verticalArrangement = Arrangement.spacedBy(16.dp), 
+                modifier = Modifier.weight(1f)
+            ) {
+                itemsIndexed(filteredList) { index, track ->
+                    Column(modifier = Modifier.clickable { PlayerEngine.playPlaylist(filteredList, index); onTrackSelected() }) {
+                        Image(
+                            painter = rememberAsyncImagePainter(track.albumArtUri ?: track.uri), 
+                            contentDescription = null, 
+                            contentScale = ContentScale.Crop, 
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceDark)
+                        )
                         Spacer(Modifier.height(8.dp))
-                        Text(track.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(track.artist, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                        Text(track.title, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(track.artist, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
                     }
-                }
-            }
-        }
-
-        if (PlayerEngine.currentTitle != "Sin reproducción") {
-            Surface(color = Color(0xFF1E1E24), modifier = Modifier.fillMaxWidth().clickable { onTrackSelected() }) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = rememberAsyncImagePainter(PlayerEngine.player.currentMediaItem?.mediaMetadata?.artworkUri), contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(PlayerEngine.currentTitle, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
-                        Text(PlayerEngine.currentArtist, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
-                    }
-                    IconButton(onClick = { PlayerEngine.togglePlayPause() }) { Icon(if (PlayerEngine.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null, tint = Color.White) }
                 }
             }
         }

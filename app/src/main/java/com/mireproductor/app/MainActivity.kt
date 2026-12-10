@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +48,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
 
         setContent { 
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF7B3FE4))) {
+            MusicProTheme {
                 AppRoot() 
             }
         }
@@ -60,16 +62,43 @@ fun AppRoot() {
     var tab by remember { mutableStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
     var showPlayer by remember { mutableStateOf(false) }
+    
+    // Verificar si hay un descanso activo al abrir la app
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { RestManager.checkStatus(context) }
+
+    // SI EL MODO DESCANSO ESTÁ ACTIVO, BLOQUEAMOS TODA LA APP
+    if (RestManager.isResting) {
+        RestScreen()
+        return
+    }
 
     if (showVault) { VaultScreen(onClose = { showVault = false }); return }
     if (showPlayer) { MusicPlayerScreen(onBack = { showPlayer = false }, onOpenVault = { showVault = true }); return }
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF1E193D)) {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text("Inicio") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Default.Folder, contentDescription = null) }, label = { Text("Archivos") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Default.Timer, contentDescription = null) }, label = { Text("Descanso") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
+            NavigationBar(containerColor = SurfaceDark, tonalElevation = 8.dp) {
+                NavigationBarItem(
+                    selected = tab == 0, onClick = { tab = 0 }, 
+                    icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text("Inicio") }, 
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentPurple, selectedTextColor = AccentPurple, indicatorColor = Color.Transparent, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary)
+                )
+                NavigationBarItem(
+                    selected = tab == 1, onClick = { tab = 1 }, 
+                    icon = { Icon(Icons.Default.Folder, contentDescription = null) }, label = { Text("Archivos") }, 
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentPurple, selectedTextColor = AccentPurple, indicatorColor = Color.Transparent, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary)
+                )
+                NavigationBarItem(
+                    selected = tab == 2, onClick = { tab = 2 }, 
+                    icon = { Icon(Icons.Default.Lock, contentDescription = null) }, label = { Text("Bóveda") }, 
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentPurple, selectedTextColor = AccentPurple, indicatorColor = Color.Transparent, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary)
+                )
+                NavigationBarItem(
+                    selected = tab == 3, onClick = { tab = 3 }, 
+                    icon = { Icon(Icons.Default.Timer, contentDescription = null) }, label = { Text("Descanso") }, 
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentPurple, selectedTextColor = AccentPurple, indicatorColor = Color.Transparent, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary)
+                )
             }
         }
     ) { innerPadding ->
@@ -77,7 +106,8 @@ fun AppRoot() {
             when (tab) {
                 0 -> HomeScreen(onTrackSelected = { showPlayer = true })
                 1 -> FilesScreen(onGoToPlayer = { showPlayer = true })
-                2 -> RestScreen()
+                2 -> VaultScreen(onClose = { tab = 0 }) // Bóveda directa en el menú
+                3 -> RestScreen()
             }
         }
     }
