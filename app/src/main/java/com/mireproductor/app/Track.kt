@@ -18,7 +18,10 @@ class LocalMediaLoader(private val context: Context) {
     fun loadAudio(): List<Track> {
         val tracks = mutableListOf<Track>()
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DATA)
-        val cursor = context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, null)
+        val cursor = try {
+            context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, null)
+        } catch (e: Exception) { null }
+
         cursor?.use {
             val idCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
@@ -27,7 +30,10 @@ class LocalMediaLoader(private val context: Context) {
             val dataCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             while (it.moveToNext()) {
                 val path = (it.getString(dataCol) ?: "").lowercase()
-                if (path.contains("whatsapp") || path.contains("telegram") || path.contains("voice") || path.contains("grabaci")) continue
+                // FILTRO ESTRICTO: Solo formatos de audio válidos y fuera de apps de mensajería
+                val validExt = listOf(".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac")
+                if (path.contains("whatsapp") || path.contains("telegram") || path.contains("voice") || path.contains("grabaci") || validExt.none { ext -> path.endsWith(ext) }) continue
+                
                 val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.getLong(idCol))
                 val albumArtUri = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), it.getLong(albumIdCol))
                 tracks.add(Track(it.getString(titleCol) ?: "Desconocido", it.getString(artistCol) ?: "Desconocido", uri, albumArtUri, false))
@@ -39,14 +45,20 @@ class LocalMediaLoader(private val context: Context) {
     fun loadVideo(): List<Track> {
         val tracks = mutableListOf<Track>()
         val projection = arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.DATA)
-        val cursor = context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null, null)
+        val cursor = try {
+            context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null, null)
+        } catch (e: Exception) { null }
+
         cursor?.use {
             val idCol = it.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
             val titleCol = it.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
             val dataCol = it.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
             while (it.moveToNext()) {
                 val path = (it.getString(dataCol) ?: "").lowercase()
-                if (path.contains("whatsapp") || path.contains("telegram")) continue
+                // FILTRO ESTRICTO para videos
+                val validExt = listOf(".mp4", ".mkv", ".avi", ".webm", ".3gp")
+                if (path.contains("whatsapp") || path.contains("telegram") || validExt.none { ext -> path.endsWith(ext) }) continue
+                
                 val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, it.getLong(idCol))
                 tracks.add(Track(it.getString(titleCol) ?: "Video", "Video local", uri, null, true))
             }

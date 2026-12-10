@@ -14,6 +14,8 @@
         android:icon="@drawable/logo_app"
         android:label="Sound Life"
         android:supportsRtl="true"
+        android:largeHeap="true"
+        android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity

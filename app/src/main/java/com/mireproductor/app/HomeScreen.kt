@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Composable
 fun HomeScreen(onTrackSelected: () -> Unit) {
@@ -65,7 +66,12 @@ fun HomeScreen(onTrackSelected: () -> Unit) {
                     Column(modifier = Modifier.clickable { PlayerEngine.playPlaylist(filteredList, index); onTrackSelected() }) {
                         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceDark), contentAlignment = Alignment.Center) {
                             if (track.albumArtUri != null) {
-                                AsyncImage(model = track.albumArtUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context).data(track.albumArtUri).crossfade(true).build(),
+                                    contentDescription = null, 
+                                    contentScale = ContentScale.Crop, 
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             } else {
                                 Icon(Icons.Default.MusicNote, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(48.dp))
                             }
