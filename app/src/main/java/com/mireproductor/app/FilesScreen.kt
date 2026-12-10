@@ -19,25 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun FilesScreen(onGoToPlayer: () -> Unit) {
     var tab by remember { mutableStateOf(0) }
-    var audioList by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var videoList by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val loader = LocalMediaLoader(context)
-            audioList = loader.loadAudio()
-            videoList = loader.loadVideo()
-        }
-        isLoading = false
-    }
+    LaunchedEffect(Unit) { MediaCache.load(context) }
 
     Column(Modifier.fillMaxSize().background(BgDark).padding(16.dp)) {
         Text("Archivos", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -48,10 +36,10 @@ fun FilesScreen(onGoToPlayer: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         
-        if (isLoading) {
+        if (!MediaCache.isLoaded) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentPurple) }
         } else {
-            val currentList = if (tab == 0) audioList else videoList
+            val currentList = if (tab == 0) MediaCache.audioList else MediaCache.videoList
             if (currentList.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No se encontraron archivos.", color = Color.Gray) }
             } else {

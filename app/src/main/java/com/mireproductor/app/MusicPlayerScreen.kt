@@ -71,10 +71,19 @@ fun MusicPlayerScreen(onBack: () -> Unit, onOpenVault: () -> Unit) {
 
             Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
                 if (canVideo) {
-                    AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = PlayerEngine.player } }, modifier = Modifier.fillMaxSize())
+                    AndroidView(
+                        factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; player = PlayerEngine.player } }, 
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = { view -> view.player = null } // LIBERA MEMORIA DEL VIDEO
+                    )
                     IconButton(onClick = { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; isFullscreen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Icon(Icons.Default.Fullscreen, contentDescription = "Fullscreen", tint = Color.White) }
                 } else {
-                    Image(painter = rememberAsyncImagePainter(player.currentMediaItem?.mediaMetadata?.artworkUri), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    val artUri = player.currentMediaItem?.mediaMetadata?.artworkUri
+                    if (artUri != null) {
+                        Image(painter = rememberAsyncImagePainter(artUri), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    } else {
+                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.DarkGray, modifier = Modifier.align(Alignment.Center).size(100.dp))
+                    }
                 }
             }
 
@@ -100,7 +109,11 @@ fun MusicPlayerScreen(onBack: () -> Unit, onOpenVault: () -> Unit) {
 
         if (isFullscreen && canVideo) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = true; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = PlayerEngine.player } }, modifier = Modifier.fillMaxSize())
+                AndroidView(
+                    factory = { ctx -> PlayerView(ctx).apply { useController = true; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; player = PlayerEngine.player } }, 
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { view -> view.player = null }
+                )
                 IconButton(onClick = { isFullscreen = false; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape)) { Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White, modifier = Modifier.size(36.dp)) }
             }
         }
