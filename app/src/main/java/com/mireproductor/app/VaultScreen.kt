@@ -36,6 +36,7 @@ import java.io.File
 fun VaultScreen(onClose: () -> Unit) {
     BackHandler { onClose() }
     val context = LocalContext.current
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { VaultManager.warmUp(context) } }
     var password by remember { mutableStateOf("") }
     var isUnlocked by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf("") }
