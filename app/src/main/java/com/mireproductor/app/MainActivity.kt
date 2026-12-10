@@ -1,0 +1,84 @@
+package com.mireproductor.app
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+
+class MainActivity : ComponentActivity() {
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private val requestPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        PlayerEngine.init(this)
+        ContextCompat.startForegroundService(this, Intent(this, PlaybackService::class.java))
+
+        val permissions = mutableListOf(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) { 
+            permissions.add(Manifest.permission.READ_MEDIA_AUDIO)
+            permissions.add(Manifest.permission.READ_MEDIA_VIDEO) 
+            permissions.add(Manifest.permission.READ_MEDIA_IMAGES)
+        } else { 
+            permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE) 
+        }
+        requestPermissions.launch(permissions.toTypedArray())
+
+        controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
+
+        setContent { 
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF7B3FE4))) {
+                AppRoot() 
+            }
+        }
+    }
+
+    override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controllerFuture = null; super.onDestroy() }
+}
+
+@Composable
+fun AppRoot() {
+    var tab by remember { mutableStateOf(0) }
+    var showVault by remember { mutableStateOf(false) }
+    var showPlayer by remember { mutableStateOf(false) }
+
+    if (showVault) { VaultScreen(onClose = { showVault = false }); return }
+    if (showPlayer) { MusicPlayerScreen(onBack = { showPlayer = false }, onOpenVault = { showVault = true }); return }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF1E193D)) {
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text("Inicio") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Default.Folder, contentDescription = null) }, label = { Text("Archivos") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
+                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Default.Timer, contentDescription = null) }, label = { Text("Descanso") }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF7B3FE4), selectedTextColor = Color(0xFF7B3FE4), indicatorColor = Color.Transparent, unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
+            }
+        }
+    ) { innerPadding ->
+        Box(Modifier.padding(innerPadding).fillMaxSize()) {
+            when (tab) {
+                0 -> HomeScreen(onTrackSelected = { showPlayer = true })
+                1 -> FilesScreen(onGoToPlayer = { showPlayer = true })
+                2 -> RestScreen()
+            }
+        }
+    }
+}
