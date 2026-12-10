@@ -23,15 +23,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(onTrackSelected: () -> Unit) {
     val context = LocalContext.current
     var audioList by remember { mutableStateOf<List<Track>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(true) }
     
-    LaunchedEffect(Unit) { audioList = LocalMediaLoader(context).loadAudio() }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { // CARGA EN 2DO PLANO PARA EVITAR CONGELAMIENTO
+            audioList = LocalMediaLoader(context).loadAudio()
+        }
+        isLoading = false
+    }
 
     val filteredList = audioList.filter { 
         it.title.contains(searchQuery, ignoreCase = true) || it.artist.contains(searchQuery, ignoreCase = true) 
@@ -39,20 +47,19 @@ fun HomeScreen(onTrackSelected: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BgDark, Color(0xFF16102B))))) {
         
-        // HEADER
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = AccentPink, modifier = Modifier.size(36.dp))
             Text(" Sound Life", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         }
 
-        // BUSCADOR
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            placeholder = { Text("Buscar canción o artista...", color = TextSecondary) },
+            placeholder = { Text("Buscar canción...", color = TextSecondary) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = AccentPurple) },
             shape = RoundedCornerShape(24.dp),
+            singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = SurfaceDark,
                 focusedContainerColor = SurfaceDark,
@@ -63,9 +70,10 @@ fun HomeScreen(onTrackSelected: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        // GRILLA DE MÚSICA
-        if (filteredList.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No se encontró música", color = TextSecondary) }
+        if (isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentPurple) }
+        } else if (filteredList.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No hay música local", color = TextSecondary) }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2), 
@@ -76,12 +84,18 @@ fun HomeScreen(onTrackSelected: () -> Unit) {
             ) {
                 itemsIndexed(filteredList) { index, track ->
                     Column(modifier = Modifier.clickable { PlayerEngine.playPlaylist(filteredList, index); onTrackSelected() }) {
-                        Image(
-                            painter = rememberAsyncImagePainter(track.albumArtUri ?: track.uri), 
-                            contentDescription = null, 
-                            contentScale = ContentScale.Crop, 
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceDark)
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(SurfaceDark), contentAlignment = Alignment.Center) {
+                            if (track.albumArtUri != null) {
+                                AsyncImage(
+                                    model = track.albumArtUri, 
+                                    contentDescription = null, 
+                                    contentScale = ContentScale.Crop, 
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(Icons.Default.MusicNote, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(48.dp))
+                            }
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text(track.title, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text(track.artist, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)

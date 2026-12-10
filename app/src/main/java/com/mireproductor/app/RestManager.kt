@@ -9,7 +9,6 @@ object RestManager {
     private const val PREFS_NAME = "rest_prefs"
     private const val KEY_END_TIME = "rest_end_time"
     
-    // ESTADO GLOBAL PARA SABER SI ESTÁ BLOQUEADO
     var isResting by mutableStateOf(false)
 
     fun setRestTime(context: Context, minutes: Int) {
